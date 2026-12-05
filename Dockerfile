@@ -10,8 +10,8 @@ RUN curl -fsSL "https://github.com/fatedier/frp/archive/refs/tags/v${FRP_VERSION
 COPY patch-tls.py /tmp/patch-tls.py
 RUN python3 /tmp/patch-tls.py pkg/transport/tls.go \
  && go test ./pkg/transport/... \
- && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o /usr/local/bin/frps ./cmd/frps \
- && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o /usr/local/bin/frpc ./cmd/frpc
+ && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -tags "frps,noweb" -o /usr/local/bin/frps ./cmd/frps \
+ && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -tags "frpc,noweb" -o /usr/local/bin/frpc ./cmd/frpc
 
 FROM gcr.io/distroless/static:nonroot
 
