@@ -1,15 +1,22 @@
-FROM docker.io/library/alpine:latest AS builder
+FROM docker.io/library/golang:alpine AS builder
 
-RUN apk add --no-cache curl ca-certificates tar
+RUN apk add --no-cache curl tar python3
 
 ARG FRP_VERSION=0.72.0
-RUN curl -fsSL "https://github.com/fatedier/frp/releases/download/v${FRP_VERSION}/frp_${FRP_VERSION}_linux_amd64.tar.gz" | tar -xz \
- && mv "frp_${FRP_VERSION}_linux_amd64/frps" /usr/local/bin/frps \
- && chmod +x /usr/local/bin/frps
+WORKDIR /src
+RUN curl -fsSL "https://github.com/fatedier/frp/archive/refs/tags/v${FRP_VERSION}.tar.gz" \
+ | tar -xz --strip-components=1
+
+COPY patch-tls.py /tmp/patch-tls.py
+RUN python3 /tmp/patch-tls.py pkg/transport/tls.go \
+ && go test ./pkg/transport/... \
+ && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o /usr/local/bin/frps ./cmd/frps \
+ && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o /usr/local/bin/frpc ./cmd/frpc
 
 FROM gcr.io/distroless/static:nonroot
 
 COPY --from=builder /usr/local/bin/frps /usr/bin/frps
+COPY --from=builder /usr/local/bin/frpc /usr/bin/frpc
 
 USER nonroot:nonroot
 

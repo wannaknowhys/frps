@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - Dockerfile
+      - patch-tls.py
       - .github/workflows/build.yml
 
 permissions:
@@ -30,11 +31,11 @@ jobs:
           version="${latest_tag#v}"
           echo "frp_version=${version}"
           echo "frp=${version}" > /tmp/components.txt
-          sha256sum Dockerfile >> /tmp/components.txt
+          sha256sum Dockerfile patch-tls.py >> /tmp/components.txt
           cat /tmp/components.txt
           echo "digest=$(sha256sum /tmp/components.txt | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "date=$(date -u +%Y.%m.%d)" >> "$GITHUB_OUTPUT"
-          echo "components=frps-${version}" >> "$GITHUB_OUTPUT"
+          echo "components=frps-frpc-${version}-p384" >> "$GITHUB_OUTPUT"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
       - name: Compare with last build
